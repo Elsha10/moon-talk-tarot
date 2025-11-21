@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MoonTalk Tarot</title>
+
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: url('images/BG TAROT.png') no-repeat center center fixed;
+            background-size: cover;
+            color: white;
+            text-align: center;
+        }
+
+        .container {
+            margin-top: 40px;
+        }
+
+        h1 {
+            font-size: 40px;
+            margin-bottom: 20px;
+            text-shadow: 0 0 8px black;
+        }
+
+        .card-img {
+            width: 260px;
+            height: auto;
+            margin-top: 20px;
+            border-radius: 12px;
+            box-shadow: 0 0 15px rgba(0,0,0,0.8);
+        }
+
+        .meaning-box {
+            margin: 20px auto;
+            width: 80%;
+            max-width: 600px;
+            padding: 15px;
+            background: rgba(0,0,0,0.5);
+            border-radius: 10px;
+            box-shadow: 0 0 10px black;
+        }
+
+        button {
+            padding: 12px 25px;
+            font-size: 18px;
+            border: none;
+            border-radius: 10px;
+            background: #d4a5ff;
+            cursor: pointer;
+            margin-top: 25px;
+        }
+
+        button:hover {
+            background: #c48aff;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>🌙 MoonTalk Tarot — Daily Tarot</h1>
+
+        <button onclick="drawCard()">Ambil Kartu</button>
+
+        <div>
+            <img id="tarotImg" class="card-img" src="">
+        </div>
+
+        <div id="meaning" class="meaning-box"></div>
+    </div>
+
+    <script>
+        const tarotCards = [
+            { name: "The Fool", image: "images/the_fool.jpg", meaning: "Awal baru, petualangan, kebebasan." },
+            { name: "The Magician", image: "images/the_magician.webp", meaning: "Manifestasi, kekuatan pribadi." },
+            { name: "The High Priestess", image: "images/the_high_priestess.webp", meaning: "Intuisi, kebijaksanaan batin." },
+            { name: "The Empress", image: "images/the_empress.webp", meaning: "Kelembutan, kreativitas, kesuburan." },
+            { name: "The Emperor", image: "images/the_emperor.webp", meaning: "Kepemimpinan, stabilitas." },
+            { name: "The Hierophant", image: "images/the_hierophant.webp", meaning: "Pembelajaran, tradisi." },
+            { name: "The Lovers", image: "images/the_lovers.webp", meaning: "Hubungan, keputusan penting." },
+            { name: "The Chariot", image: "images/the_chariot.webp", meaning: "Kontrol diri, kemenangan." },
+            { name: "Strength", image: "images/strength.webp", meaning: "Keberanian, ketenangan hati." },
+            { name: "The Hermit", image: "images/hermit.webp", meaning: "Pencarian makna, refleksi diri." },
+            { name: "Wheel of Fortune", image: "images/wheel_of_fortune.webp", meaning: "Perubahan besar, nasib." },
+            { name: "Justice", image: "images/justice.webp", meaning: "Keadilan, keseimbangan." },
+            { name: "The Hanged Man", image: "images/the_hanged_man.webp", meaning: "Perspektif baru, pengorbanan." },
+            { name: "Death", image: "images/death.webp", meaning: "Transformasi besar, akhir dan awal baru." },
+            { name: "Temperance", image: "images/temperance.webp", meaning: "Keseimbangan, harmoni." },
+            { name: "The Devil", image: "images/the_devil.webp", meaning: "Ketergantungan, jebakan ego." },
+            { name: "The Tower", image: "images/the_tower.webp", meaning: "Kejutan besar, perubahan paksa." },
+            { name: "The Star", image: "images/the_star.webp", meaning: "Harapan, penyembuhan." }
+        ];
+
+        function drawCard() {
+            const randomIndex = Math.floor(Math.random() * tarotCards.length);
+            const card = tarotCards[randomIndex];
+
+            document.getElementById("tarotImg").src = card.image;
+            document.getElementById("meaning").innerHTML =
+                `<h2>${card.name}</h2><p>${card.meaning}</p>`;
+        }
+    </script>
+
+</body>
+</html>

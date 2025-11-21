@@ -1,0 +1,852 @@
+
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>MoonTalk Tarot</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js" integrity="sha512-Ism5...=="></script>
+
+
+  <style>
+    :root {
+      --accent:#6b5b95;
+      --panel:#ffffff;
+      --muted:#666;
+      --bg-dark:#ffffff;   /* DIGANTI PUTIH */
+      --card-shadow:0 12px 30px rgba(0,0,0,0.12);
+      --glass:rgba(255,255,255,0.96);
+    }
+
+    html, body {
+      height:100%;
+      margin:0;
+      font-family:Inter, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+      background:#ffffff !important;   /* BACKGROUND PUTIH */
+      color:#222;
+    }
+
+    body {
+      background-size:cover;
+      background-position:center;
+      background-repeat:no-repeat;
+    }
+
+    .app {
+      display:flex;
+      gap:22px;
+      padding:28px;
+      min-height:100vh;
+      box-sizing:border-box;
+    }
+
+    .sidebar {
+      width:320px;
+      background:var(--glass);
+      border-radius:14px;
+      padding:18px;
+      box-shadow:0 10px 30px rgba(0,0,0,0.2);
+      overflow:auto;
+    }
+
+    .main { flex:1; overflow:auto; padding-bottom:40px; }
+
+    h1.title { color:var(--accent); margin:0; font-size:28px; }
+    .small { font-size:13px; color:var(--muted); }
+
+    .profile { display:flex; align-items:center; gap:12px; }
+    .avatar {
+      width:64px; height:64px; border-radius:12px;
+      background:#fff; display:flex; align-items:center;
+      justify-content:center; font-weight:700;
+      color:var(--accent); overflow:hidden;
+    }
+
+    .avatar img { width:100%; height:100%; object-fit:cover; }
+    input[type=file] { font-size:12px; }
+
+    .btn {
+      background:var(--accent);
+      color:#fff;
+      padding:8px 12px;
+      border-radius:10px;
+      border:0;
+      cursor:pointer;
+    }
+    .btn.ghost {
+      background:transparent;
+      color:var(--accent);
+      border:1px solid rgba(107,91,149,0.12);
+    }
+
+    .panel {
+      background:var(--panel);
+      padding:14px;
+      border-radius:12px;
+      box-shadow:var(--card-shadow);
+      margin-bottom:14px;
+    }
+
+    .deck {
+      width:150px; height:220px; border-radius:10px;
+      background:linear-gradient(180deg,#f8f5ff,#fff);
+      display:flex; align-items:center; justify-content:center;
+      box-shadow:0 10px 30px rgba(107,91,149,0.08);
+      cursor:pointer;
+    }
+
+    .card-slot {
+      width:150px; height:220px; border-radius:10px;
+      background:#fff;
+      border:1px dashed #eee;
+      display:flex; align-items:center; justify-content:center;
+    }
+
+    .tarot-card {
+      width:160px; height:240px; border-radius:12px;
+      background:#fff;
+      display:flex; flex-direction:column; align-items:center;
+      justify-content:flex-start; padding:12px;
+      box-shadow:var(--card-shadow);
+      transform-style:preserve-3d;
+      transition:transform 0.6s ease;
+    }
+
+    .tarot-card .card-face { backface-visibility:hidden; }
+    .tarot-card .back {
+      position:absolute; inset:0; border-radius:12px;
+      background:linear-gradient(180deg,#e9e0ff,#dcd6f7);
+      display:flex; align-items:center; justify-content:center;
+    }
+
+    .tarot-card.revealed { transform:rotateY(0deg); }
+    .tarot-card.hidden { transform:rotateY(180deg); }
+    .tarot-card.reversed { transform:rotateX(180deg); }
+
+    .card-image {
+      width:120px; height:160px; border-radius:8px;
+      background:linear-gradient(180deg,#fff,#f3f0ff);
+      display:flex; align-items:center; justify-content:center;
+      overflow:hidden; font-weight:700;
+    }
+
+    .card-image img {
+      width:100%; height:100%; object-fit:cover; display:block;
+    }
+
+    .name { font-weight:700; margin-top:10px; text-align:center; }
+    .desc { font-size:13px; color:#555; text-align:center; margin-top:6px; }
+
+    .deck-grid {
+      display:grid;
+      grid-template-columns:repeat(auto-fill,minmax(120px,1fr));
+      gap:12px; max-height:420px;
+      overflow:auto; padding:6px;
+    }
+
+    .tarot-mini {
+      background:var(--panel);
+      border-radius:10px;
+      padding:8px;
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      box-shadow:0 6px 18px rgba(0,0,0,0.06);
+      cursor:pointer;
+    }
+
+    .tarot-mini img {
+      width:86px; height:120px;
+      object-fit:cover; border-radius:6px;
+      box-shadow:0 6px 14px rgba(0,0,0,0.06);
+    }
+
+    .history-list { max-height:220px; overflow:auto; }
+    .history-item {
+      display:flex; gap:8px; align-items:center;
+      padding:8px; border-radius:8px;
+    }
+
+    textarea {
+      width:100%;
+      min-height:86px;
+      padding:10px;
+      border-radius:8px;
+      border:1px solid #eee;
+    }
+
+    .modal-wrap {
+      position:fixed; inset:0;
+      display:none;
+      align-items:center; justify-content:center;
+      background:rgba(0,0,0,0.36);
+      z-index:60;
+    }
+
+    .modal {
+      background:var(--panel);
+      border-radius:12px;
+      padding:18px;
+      min-width:320px;
+      max-width:920px;
+      box-shadow:0 20px 60px rgba(0,0,0,0.4);
+    }
+
+    footer { font-size:12px; color:#777; margin-top:10px; }
+
+    @media(max-width:1100px) {
+      .app { flex-direction:column; padding:14px; }
+      .sidebar { width:100%; }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="app">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+      <div class="profile panel">
+        <div class="avatar" id="avatar">MT</div>
+        <div style="flex:1">
+          <input id="nameInput" value="MoonTalk User"
+            style="width:100%;border:0;font-weight:700;font-size:15px;margin-bottom:6px" />
+          <div style="display:flex;gap:8px;align-items:center">
+            <input type="file" id="avatarFile" accept="image/*" />
+            <button class="btn ghost" id="saveProfileBtn">Save</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- DAILY TAROT -->
+      <div class="panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px">
+          <div>
+            <div class="small">Daily Tarot</div>
+            <div class="small">Tarik kartu harianmu</div>
+          </div>
+          <button class="btn" id="drawBtn">Tarik</button>
+        </div>
+
+        <div style="display:flex;gap:12px;margin-top:12px;justify-content:center">
+          <div class="deck" id="deckVisual">Deck</div>
+          <div class="card-slot" id="dailySlot"><div class="small">Belum ada</div></div>
+        </div>
+      </div>
+
+      <!-- HISTORY -->
+      <div class="panel">
+        <div class="small">History Reading</div>
+        <div class="history-list" id="historyList"></div>
+        <div style="display:flex;gap:8px;margin-top:8px;justify-content:flex-end">
+          <button class="btn ghost" id="clearHistoryBtn">Clear</button>
+          <button class="btn" id="exportBtn">Export</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="main">
+
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+        <div>
+          <h1 class="title">MoonTalk Tarot</h1>
+          <div class="small">Elsha Pramoudya</div>
+        </div>
+        <div style="display:flex;gap:8px">
+          <button class="btn ghost" id="openJournalBtn">Journal</button>
+          <button class="btn ghost" id="openProfileBtn">Profile</button>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 360px;gap:16px">
+
+        <!-- LEFT SIDE -->
+        <section>
+          <!-- DAILY READING SECTION -->
+          <div class="panel">
+            <h3 style="margin:0 0 10px">Daily Reading</h3>
+
+            <div style="display:flex;gap:18px">
+              <div id="cardContainer" class="tarot-card hidden" onclick="toggleReveal(this)">
+                <div class="back card-face"><div style="font-size:18px;color:#6b5b95">MoonTalk</div></div>
+                <div class="front card-face" style="position:relative">
+                  <div class="card-image" id="cardImage">
+                    <img id="cardImageImg" src="" alt="" />
+                  </div>
+                  <div class="name" id="cardName">Tarot</div>
+                  <div class="desc" id="cardDesc">Keterangan singkat.</div>
+                </div>
+              </div>
+
+              <!-- INTERPRETATION -->
+              <div style="flex:1">
+                <div class="small">Interpretasi</div>
+                <div id="interpretation"
+                  style="padding:12px;background:#fafafa;border-radius:8px;margin-top:6px;min-height:90px">
+                  Belum ada pembacaan.
+                </div>
+
+                <div style="display:flex;gap:8px;margin-top:10px">
+                  <button class="btn" id="saveReadingBtn">Simpan</button>
+                  <button class="btn ghost" id="toggleReverseBtn">Clear</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- DECK GRID -->
+          <div class="panel" style="margin-top:12px">
+            <h3 style="margin:0 0 8px">Deck</h3>
+            <div class="small">78 macam kartu Tarot. Klik kartu untuk preview.</div>
+            <div class="deck-grid" id="deckGrid" style="margin-top:10px"></div>
+          </div>
+        </section>
+
+        <!-- RIGHT SIDE -->
+        <aside>
+          <div class="panel">
+            <h4 style="margin:0 0 10px">Journal Tarot</h4>
+            <textarea id="journalText" placeholder="Tulis perasaan setelah reading..."></textarea>
+
+            <div style="display:flex;gap:8px;margin-top:8px;justify-content:flex-end">
+              <button class="btn" id="saveJournalBtn">Simpan Journal</button>
+              <button class="btn ghost" id="viewJournalsBtn">Lihat Semua</button>
+            </div>
+
+            <div style="margin-top:12px">
+              <h4 style="margin:0 0 6px">Mood Mingguan</h4>
+              <canvas id="moodChart" height="140"></canvas>
+            </div>
+          </div>
+
+          <div class="panel" style="margin-top:12px">
+            <h4 style="margin:0 0 8px">Profile / Dashboard</h4>
+            <div class="small">Nama: <strong id="profileName">Elsha Pramoudya</strong></div>
+            <div class="small">Total Readings: <strong id="totalReadings">0</strong></div>
+
+            <div style="margin-top:8px;display:flex;gap:8px;justify-content:flex-end">
+              <button class="btn ghost" id="editProfileBtn">Edit</button>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </main>
+  </div>
+
+  <!-- MODAL -->
+  <div id="modalWrap" class="modal-wrap">
+    <div class="modal" id="modalContent"></div>
+  </div>
+
+ 
+  <script>
+    
+    function tryResolveImage(basename) {
+      const exts = ['.webp', '.jpg', '.jpeg', '.png'];
+      const clean = (s) =>
+        s.replace(/\s+/g, '_')
+         .replace(/[^a-z0-9_\-\.]/gi, '')
+         .toLowerCase();
+
+      const variants = [
+        basename,
+        basename.toLowerCase(),
+        basename.replace(/\s+/g, '_'),
+        basename.replace(/\s+/g, '-'),
+        clean(basename)
+      ];
+
+      const candidates = [];
+
+      variants.forEach(v => {
+        exts.forEach(ext => candidates.push(`images/${v}${ext}`));
+      });
+
+      candidates.push(`images/${clean(basename.replace(/\s*\(\d+\)/, ''))}.webp`);
+
+      return new Promise(resolve => {
+        let i = 0;
+        function next() {
+          if (i >= candidates.length) return resolve(null);
+          const url = candidates[i++];
+          const img = new Image();
+          img.onload = () => resolve(url);
+          img.onerror = next;
+          img.src = url;
+        }
+        next();
+      });
+    }
+
+    /* =============================================================
+       Deck Definition
+       ============================================================= */
+    const tarotCards = [
+      { id:0, name:'The Fool', fileBase:'the_fool', meaning:'Awal baru, petualangan.' },
+      { id:1, name:'The Magician', fileBase:'the_magician', meaning:'Manifestasi, kemampuan.' },
+      { id:2, name:'The High Priestess', fileBase:'the_high_priestess', meaning:'Intuisi, kebijaksanaan.' },
+      { id:3, name:'The Empress', fileBase:'the_empress', meaning:'Kelimpahan, kreativitas.' },
+      { id:4, name:'The Emperor', fileBase:'the_emperor', meaning:'Kepemimpinan, struktur.' },
+      { id:5, name:'The Hierophant', fileBase:'the_hierophant', meaning:'Tradisi, pembelajaran.' },
+      { id:6, name:'The Lovers', fileBase:'the_lovers', meaning:'Hubungan & harmoni.' },
+      { id:7, name:'The Chariot', fileBase:'the_chariot', meaning:'Kemajuan, kemenangan.' },
+      { id:8, name:'Strength', fileBase:'strength', meaning:'Keberanian, belas kasih.' },
+      { id:9, name:'The Hermit', fileBase:'hermit', meaning:'Introspeksi, pencarian.' },
+      { id:10, name:'Wheel of Fortune', fileBase:'wheel_of_fortune', meaning:'Perubahan siklus.' },
+      { id:11, name:'Justice', fileBase:'justice', meaning:'Keadilan & keputusan.' },
+      { id:12, name:'The Hanged Man', fileBase:'the_hanged_man', meaning:'Perspektif baru.' },
+      { id:13, name:'Death', fileBase:'death', meaning:'Transformasi besar.' },
+      { id:14, name:'Temperance', fileBase:'temperance', meaning:'Harmoni & kesabaran.' },
+      { id:15, name:'The Devil', fileBase:'the_devil', meaning:'Keterikatan & bayangan.' },
+      { id:16, name:'The Tower', fileBase:'the_tower', meaning:'Perubahan mendadak.' },
+      { id:17, name:'The Star', fileBase:'the_star', meaning:'Harapan & penyembuhan.' }
+    ];
+
+    const KEYS = {
+      PROFILE:'mt_profile_v1',
+      HISTORY:'mt_history_v1',
+      JOURNALS:'mt_journals_v1',
+      SAVED:'mt_saved_v1',
+      MOOD:'mt_mood_v1'
+    };
+
+    let profile =
+      JSON.parse(localStorage.getItem(KEYS.PROFILE) || 'null') ||
+      { name:'MoonTalk User', avatar:null };
+
+    let history = JSON.parse(localStorage.getItem(KEYS.HISTORY) || '[]');
+    let journals = JSON.parse(localStorage.getItem(KEYS.JOURNALS) || '[]');
+    let savedReadings = JSON.parse(localStorage.getItem(KEYS.SAVED) || '[]');
+    let mood = JSON.parse(localStorage.getItem(KEYS.MOOD) || '[3,3,3,3,3,3,3]');
+
+    const avatarEl = document.getElementById('avatar');
+    const nameInput = document.getElementById('nameInput');
+    const profileNameEl = document.getElementById('profileName');
+    const totalReadingsEl = document.getElementById('totalReadings');
+
+    nameInput.value = profile.name;
+    profileNameEl.innerText = profile.name;
+    totalReadingsEl.innerText = history.length;
+
+    if (profile.avatar) setAvatarImage(profile.avatar);
+
+    /* Populate Deck Grid */
+    const deckGrid = document.getElementById('deckGrid');
+    (async function () {
+      for (const card of tarotCards) {
+        const div = document.createElement('div');
+        div.className = 'tarot-mini';
+
+        const img = document.createElement('img');
+        img.alt = card.name;
+        img.src = '';
+
+        const label = document.createElement('div');
+        label.style.fontSize = '13px';
+        label.style.marginTop = '8px';
+        label.innerText = card.name;
+
+        div.appendChild(img);
+        div.appendChild(label);
+        deckGrid.appendChild(div);
+
+        div.onclick = () => previewCardByCard(card);
+
+        const found = await tryResolveImage(card.fileBase);
+        if (found) img.src = found;
+        else {
+          img.style.background = '#eee';
+        }
+      }
+    })();
+
+    function previewCardByCard(card) {
+      (async () => {
+        const found = await tryResolveImage(card.fileBase);
+        const html = `
+          <h3>${card.name}</h3>
+          <div style='height:320px;display:flex;align-items:center;justify-content:center'>
+            ${found ? `<img src="${found}" style="max-height:300px;border-radius:8px" />`
+                    : `<div style="width:200px;height:300px;background:#fff">Tidak ada gambar</div>`}
+          </div>
+          <p class="small">${card.meaning}</p>
+          <div style='text-align:right;margin-top:8px'>
+            <button class='btn ghost' onclick='closeModal()'>Tutup</button>
+          </div>`;
+        showModal(html);
+      })();
+    }
+
+    /* Modal */
+    function showModal(html) {
+      document.getElementById('modalContent').innerHTML = html;
+      document.getElementById('modalWrap').style.display = 'flex';
+    }
+
+    function closeModal() {
+      document.getElementById('modalWrap').style.display = 'none';
+      document.getElementById('modalContent').innerHTML = '';
+    }
+
+    /* DAILY DRAW */
+    document.getElementById('drawBtn').addEventListener('click', drawDaily);
+
+    async function drawDaily() {
+      const idx = Math.floor(Math.random() * tarotCards.length);
+      const reversed = Math.random() < 0.38;
+      const card = tarotCards[idx];
+
+      const found = await tryResolveImage(card.fileBase);
+
+      const result = {
+        cardIndex:card.id,
+        cardName:card.name,
+        reversed,
+        date:Date.now(),
+        interpretation: generateInterpretation(card.name, reversed),
+        image: found || ''
+      };
+
+      history.push(result);
+      localStorage.setItem(KEYS.HISTORY, JSON.stringify(history));
+
+      renderHistory();
+      displayCard(result);
+    }
+
+    function generateInterpretation(name, reversed) {
+      const base = `Kartu ${name}. Tema: introspeksi, perubahan, pilihan.`;
+      return reversed ?
+        base + ' Terbalik: hambatan & energi terblokir.' :
+        base + ' Normal: potensi & aliran energi.';
+    }
+
+    function displayCard(card) {
+      const container = document.getElementById('cardContainer');
+      container.classList.remove('hidden','reversed','revealed');
+      container.classList.add(card.reversed ? 'reversed' : 'revealed');
+
+      const imgEl = document.getElementById('cardImageImg');
+      imgEl.src = card.image || '';
+      imgEl.style.display = card.image ? 'block' : 'none';
+
+      document.getElementById('cardName').innerText =
+        card.cardName + (card.reversed ? ' (Reversed)' : '');
+
+      document.getElementById('cardDesc').innerText =
+        card.reversed ? 'Terbalik.' : 'Normal.';
+
+      document.getElementById('interpretation').innerText = card.interpretation;
+
+      const slot = document.getElementById('dailySlot');
+      slot.innerHTML = '';
+
+      const c = document.createElement('div');
+      c.style.width = '120px';
+      c.style.height = '180px';
+      c.style.borderRadius = '10px';
+      c.style.background = '#fff';
+      c.style.display = 'flex';
+      c.style.alignItems = 'center';
+      c.style.justifyContent = 'center';
+      c.style.boxShadow = '0 8px 20px rgba(0,0,0,0.08)';
+
+      c.innerHTML = `
+        <div style='text-align:center'>
+          <div style='font-weight:700'>${card.cardName}</div>
+          <div class='small'>${new Date(card.date).toLocaleString()}</div>
+        </div>`;
+
+      if (card.reversed) c.style.transform = 'rotate(180deg)';
+
+      slot.appendChild(c);
+    }
+
+    function toggleReveal(el) {
+      if (el.classList.contains('hidden'))
+        el.classList.replace('hidden','revealed');
+      else if (el.classList.contains('revealed'))
+        el.classList.replace('revealed','reversed');
+      else
+        el.classList.replace('reversed','hidden');
+    }
+
+    document.getElementById('toggleReverseBtn').addEventListener('click', () => {
+      const last = history[history.length - 1];
+      if (!last) return alert('Belum ada reading.');
+
+      last.reversed = !last.reversed;
+      last.interpretation = generateInterpretation(last.cardName, last.reversed);
+
+      localStorage.setItem(KEYS.HISTORY, JSON.stringify(history));
+
+      displayCard(last);
+      renderHistory();
+    });
+
+    /* SAVE READING */
+    document.getElementById('saveReadingBtn').addEventListener('click', () => {
+      const last = history[history.length - 1];
+      if (!last) return alert('Belum ada reading.');
+
+      savedReadings.unshift(last);
+      savedReadings = savedReadings.slice(0,3);
+
+      localStorage.setItem(KEYS.SAVED, JSON.stringify(savedReadings));
+      alert('Reading disimpan.');
+    });
+
+    /* HISTORY */
+    function renderHistory() {
+      const container = document.getElementById('historyList');
+      container.innerHTML = '';
+
+      history.slice().reverse().forEach((h,idx) => {
+        const d = document.createElement('div');
+        d.className = 'history-item';
+
+        d.innerHTML = `
+          <div style='width:48px;height:64px;background:#faf5ff;border-radius:6px;
+                display:flex;align-items:center;justify-content:center'>
+            ${h.cardIndex + 1}
+          </div>
+
+          <div style='flex:1'>
+            <div style='font-weight:700'>
+              ${h.cardName}
+              ${h.reversed ? '<span style="color:#c44">(Reversed)</span>' : ''}
+            </div>
+            <div class='small'>${new Date(h.date).toLocaleString()}</div>
+          </div>
+
+          <div style='text-align:right'>
+            <button class='btn ghost' onclick='loadHistory(${history.length-1-idx})'>Load</button>
+          </div>`;
+
+        container.appendChild(d);
+      });
+
+      totalReadingsEl.innerText = history.length;
+    }
+
+    window.loadHistory = function (index) {
+      const item = history[index];
+      if (!item) return;
+
+      displayCard(item);
+      document.getElementById('interpretation').innerText = item.interpretation;
+      alert('Loaded from history.');
+    };
+
+    document.getElementById('clearHistoryBtn').addEventListener('click', () => {
+      if (!confirm('Hapus semua history?')) return;
+
+      history = [];
+      localStorage.setItem(KEYS.HISTORY, JSON.stringify(history));
+
+      renderHistory();
+      document.getElementById('dailySlot').innerHTML = '<div class="small">Belum ada</div>';
+      document.getElementById('interpretation').innerText = 'Belum ada pembacaan.';
+    });
+
+    /* EXPORT */
+    document.getElementById('exportBtn').addEventListener('click', () => {
+      const data = { profile, history, journals, savedReadings };
+      const blob = new Blob([JSON.stringify(data,null,2)], {type:'application/json'});
+      const url = URL.createObjectURL(blob);
+
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'moontalk-export.json';
+      a.click();
+
+      URL.revokeObjectURL(url);
+    });
+
+    /* JOURNAL */
+    document.getElementById('saveJournalBtn').addEventListener('click', () => {
+      const text = document.getElementById('journalText').value;
+      if (!text.trim()) return alert('Isi jurnal dulu.');
+
+      journals.unshift({
+        text,
+        date:Date.now(),
+        mood:getRandomMood()
+      });
+
+      localStorage.setItem(KEYS.JOURNALS, JSON.stringify(journals));
+      document.getElementById('journalText').value = '';
+
+      updateMoodFromJournals();
+      alert('Journal disimpan.');
+    });
+
+    document.getElementById('viewJournalsBtn').addEventListener('click', () => {
+      if (!journals.length) return alert('Belum ada journal.');
+
+      const list = journals.map(j => `
+        <div style="margin-bottom:10px">
+          <div class="small">${new Date(j.date).toLocaleString()}</div>
+          <div style="margin-top:6px">${escapeHtml(j.text)}</div>
+        </div>
+      `).join('<hr/>');
+
+      showModal(`
+        <h3>Journal Kamu</h3>
+        <div style='max-height:420px;overflow:auto;margin-top:12px'>
+          ${list}
+        </div>
+        <div style='text-align:right;margin-top:8px'>
+          <button class='btn ghost' onclick='closeModal()'>Tutup</button>
+        </div>
+      `);
+    });
+
+    function escapeHtml(s) {
+      return (s || '')
+        .replace(/&/g,'&amp;')
+        .replace(/</g,'&lt;')
+        .replace(/>/g,'&gt;');
+    }
+
+    /* MOOD CHART */
+    const ctx = document.getElementById('moodChart').getContext('2d');
+    let moodChart = new Chart(ctx, {
+      type:'line',
+      data:{
+        labels:['Sen','Sel','Rab','Kam','Jum','Sab','Min'],
+        datasets:[{
+          label:'Mood',
+          data:mood,
+          fill:true,
+          tension:0.4
+        }]
+      },
+      options:{
+        plugins:{ legend:{ display:false } },
+        scales:{ y:{ min:0, max:5 } }
+      }
+    });
+
+    function updateMoodFromJournals() {
+      const last7 = journals.slice(0,7).map(j => j.mood);
+      mood = Array.from({length:7}, (_,i) => last7[i] ?? mood[i] ?? 3);
+
+      localStorage.setItem(KEYS.MOOD, JSON.stringify(mood));
+
+      moodChart.data.datasets[0].data = mood;
+      moodChart.update();
+    }
+
+    function getRandomMood() { return Math.floor(Math.random()*3)+2; }
+
+    /* PROFILE EDIT */
+    document.getElementById('saveProfileBtn').addEventListener('click', () => {
+      profile.name = nameInput.value.trim() || 'MoonTalk User';
+      profileNameEl.innerText = profile.name;
+
+      localStorage.setItem(KEYS.PROFILE, JSON.stringify(profile));
+      alert('Profil disimpan.');
+    });
+
+    document.getElementById('avatarFile').addEventListener('change', e => {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = ev => {
+        profile.avatar = ev.target.result;
+        setAvatarImage(profile.avatar);
+        localStorage.setItem(KEYS.PROFILE, JSON.stringify(profile));
+      };
+
+      reader.readAsDataURL(file);
+    });
+
+    function setAvatarImage(img) {
+      avatarEl.innerHTML = `<img src="${img}" />`;
+    }
+
+    document.getElementById('openJournalBtn').addEventListener('click', () => {
+      showModal(`
+        <h3>Journal & Saved Readings</h3>
+
+      
+        <div style='max-height:320px;overflow:auto;margin-top:6px'>
+          ${
+            savedReadings.length ?
+              savedReadings.map(s => `
+                <div style="padding:10px;background:#fafafa;border-radius:8px;margin-bottom:10px">
+                  <div style="font-weight:700">${s.cardName}${s.reversed?' (Reversed)':''}</div>
+                  <div class="small">${new Date(s.date).toLocaleString()}</div>
+                  <div style="margin-top:6px">${s.interpretation}</div>
+                </div>
+              `).join('')
+              : `<div class="small">Belum ada saved reading.</div>`
+          }
+        </div>
+
+        <div style='text-align:right;margin-top:12px'>
+          <button class='btn ghost' onclick='closeModal()'>Tutup</button>
+        </div>
+      `);
+    });
+
+    document.getElementById('openProfileBtn').addEventListener('click', () => {
+      showModal(`
+        <h3>Profile</h3>
+
+        <div style='display:flex;gap:12px;margin-top:10px'>
+          <div style='width:80px;height:80px;border-radius:12px;background:#fff;
+                       display:flex;align-items:center;justify-content:center'>
+            ${
+              profile.avatar
+                ? `<img src="${profile.avatar}" style="width:100%;height:100%;object-fit:cover;border-radius:10px">`
+                : 'MT'
+            }
+          </div>
+
+          <div>
+            <div style='font-weight:700'>${profile.name}</div>
+            <div class="small">Total readings: ${history.length}</div>
+          </div>
+        </div>
+
+        <div style='text-align:right;margin-top:12px'>
+          <button class='btn ghost' onclick='closeModal()'>Tutup</button>
+        </div>
+      `);
+    });
+
+    document.getElementById('editProfileBtn').addEventListener('click', () => {
+      showModal(`
+        <h3>Edit Profile</h3>
+        <input id='modalNameInput' value='${profile.name}'
+               style='width:100%;padding:8px;border:1px solid #ddd;border-radius:8px' />
+        <div style='text-align:right;margin-top:12px'>
+          <button class='btn' onclick='saveModalProfile()'>Simpan</button>
+        </div>
+      `);
+    });
+
+    window.saveModalProfile = function () {
+      const newName = document.getElementById('modalNameInput').value.trim();
+      if (newName) {
+        profile.name = newName;
+        nameInput.value = newName;
+        profileNameEl.innerText = newName;
+        localStorage.setItem(KEYS.PROFILE, JSON.stringify(profile));
+      }
+      closeModal();
+    };
+
+    /* INIT */
+    function init() {
+      renderHistory();
+    }
+    init();
+  </script>
+
+</body>
+</html>
